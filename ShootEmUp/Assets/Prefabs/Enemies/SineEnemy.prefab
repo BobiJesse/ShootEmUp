@@ -107,6 +107,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   movementParameters: {fileID: 11400000, guid: c87b63f537b29ca46afad95ba3b20d2d, type: 2}
+  targetPosition: {x: 0, y: 0}
   maxHealth: 2
   health: 0
   damage: 1

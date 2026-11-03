@@ -29,22 +29,22 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4294901866
   - prefab: {fileID: 1937163079210334433, guid: 7b4f3cb6303ce6f46b981c36f36325d1, type: 3}
-    initialSize: 20
+    initialSize: 50
     colorID:
       serializedVersion: 2
       rgba: 4278190080
   - prefab: {fileID: 1937163079210334433, guid: ea94bf7fab536f040b5c80b29481268a, type: 3}
-    initialSize: 20
+    initialSize: 50
     colorID:
       serializedVersion: 2
       rgba: 4278190080
   - prefab: {fileID: 1937163079210334433, guid: 2dca843a76508344b9201f5ba03af342, type: 3}
-    initialSize: 30
+    initialSize: 50
     colorID:
       serializedVersion: 2
       rgba: 4278190080
   - prefab: {fileID: 1937163079210334433, guid: a790f363d6a11c74881cd6b66bd569cd, type: 3}
-    initialSize: 30
+    initialSize: 50
     colorID:
       serializedVersion: 2
       rgba: 4278190080

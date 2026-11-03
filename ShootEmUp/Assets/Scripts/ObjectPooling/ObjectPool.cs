@@ -1,10 +1,14 @@
 using System.Collections.Generic;
+using System.Drawing;
 using UnityEngine;
 
 public class ObjectPool
 {
     private Dictionary<SpaceObject, Queue<SpaceObject>> pools = new();
     private Dictionary<SpaceObject, SpaceObject> objectPrefabs = new();
+    private Dictionary<Color32, SpaceObject> colorPrefabs = new();
+
+    private Color32 colorID;
 
     public void Register<T>(T prefab, int initialSize = 10) where T : SpaceObject
     {
@@ -24,6 +28,7 @@ public class ObjectPool
             obj.gameObject.SetActive(false);
             pool.Enqueue(obj);
             objectPrefabs.Add(obj, prefab);
+            RegisterColor(colorID, prefab);
         }
     }
 
@@ -74,5 +79,21 @@ public class ObjectPool
         obj.gameObject.SetActive(false);
 
         pools[prefab].Enqueue(obj);
+    }
+
+    public void RegisterColor(Color32 color, SpaceObject prefab)
+    {
+        color.a = 255;
+        colorPrefabs.Add(color, prefab);
+    }
+
+    public T GetSpaceObjectOfColor<T>(Color32 color) where T : SpaceObject
+    {
+        color.a = 255;
+
+        if (colorPrefabs.TryGetValue(color, out SpaceObject prefab))
+            return Get(prefab as T);
+        else
+            return null;
     }
 }

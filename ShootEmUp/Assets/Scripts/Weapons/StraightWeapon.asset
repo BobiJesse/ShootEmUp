@@ -17,12 +17,12 @@ MonoBehaviour:
   bulletPrefab: {fileID: 1937163079210334433, guid: 7b4f3cb6303ce6f46b981c36f36325d1, type: 3}
   levels:
   - damage: 0.3
-    fireSpeed: 10
+    fireSpeed: 7
   - damage: 0.4
-    fireSpeed: 12
+    fireSpeed: 9
   - damage: 0.5
-    fireSpeed: 15
+    fireSpeed: 10
   - damage: 0.6
-    fireSpeed: 17
+    fireSpeed: 12
   - damage: 0.7
-    fireSpeed: 20
+    fireSpeed: 16
