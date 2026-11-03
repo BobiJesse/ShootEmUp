@@ -71,7 +71,7 @@ public class ApplicationController : SingletonMono<ApplicationController>
     {
         foreach (PoolEntry entry in PoolSpaceObjects.poolObjects)
         {
-            ObjectPool.Register(entry.prefab, entry.initialSize);
+            ObjectPool.Register(entry.prefab, entry.colorID, entry.initialSize);
         }
     }
 

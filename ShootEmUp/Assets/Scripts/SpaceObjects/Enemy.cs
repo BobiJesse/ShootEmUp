@@ -1,6 +1,7 @@
 
 using System.Threading;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 public class Enemy : SpaceObject
 {
@@ -176,6 +177,18 @@ public class Enemy : SpaceObject
 
     public void Die()
     {
+        Effect explosion = ApplicationController.Instance.ObjectPool.GetSpaceObjectOfColor<Effect>(Color.orangeRed);
+
+        if (explosion == null)
+        {
+            Debug.LogError("Could not find an Effect prefab with the requested color!");
+            return;
+        }
+
+        explosion.transform.position = transform.position;
+
+        explosion.spriteAnimator.Play(true, () => ApplicationController.Instance.ObjectPool.Return(explosion));
+
         AudioManager.instance.PlaySFX(dieSound);
         //ApplicationController.Instance.ObjectPool.Return(this);
         ReturnEnemy();

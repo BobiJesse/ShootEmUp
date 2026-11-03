@@ -8,9 +8,7 @@ public class ObjectPool
     private Dictionary<SpaceObject, SpaceObject> objectPrefabs = new();
     private Dictionary<Color32, SpaceObject> colorPrefabs = new();
 
-    private Color32 colorID;
-
-    public void Register<T>(T prefab, int initialSize = 10) where T : SpaceObject
+    public void Register<T>(T prefab, Color32 colorID, int initialSize = 10) where T : SpaceObject
     {
         if (pools.ContainsKey(prefab))
         {
@@ -21,6 +19,7 @@ public class ObjectPool
         Queue<SpaceObject> pool = new();
 
         pools.Add(prefab, pool);
+        RegisterColor(colorID, prefab);
 
         for (int i = 0; i < initialSize; i++)
         {
@@ -28,7 +27,6 @@ public class ObjectPool
             obj.gameObject.SetActive(false);
             pool.Enqueue(obj);
             objectPrefabs.Add(obj, prefab);
-            RegisterColor(colorID, prefab);
         }
     }
 
@@ -84,6 +82,9 @@ public class ObjectPool
     public void RegisterColor(Color32 color, SpaceObject prefab)
     {
         color.a = 255;
+
+        Debug.Log($"Registering {prefab.name} with color {color}");
+
         colorPrefabs.Add(color, prefab);
     }
 
