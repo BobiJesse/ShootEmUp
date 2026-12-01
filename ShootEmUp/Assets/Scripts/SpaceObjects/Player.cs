@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using UnityEngine.InputSystem;
 
 public class Player : SpaceObject
@@ -11,6 +12,18 @@ public class Player : SpaceObject
 
     public delegate void PlayerDiedHandler(Vector3 position);
     public static event PlayerDiedHandler OnPlayerDied;
+
+    [Header("Respawn Protection")]
+    public float invulnerabilityDuration = 2f;
+    public float flashInterval = 0.15f;
+
+    private bool isInvulnerable = false;
+    private SpriteRenderer[] spriteRenderers;
+
+    private void Awake()
+    {
+        spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
+    }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -26,6 +39,9 @@ public class Player : SpaceObject
 
     public void TakeDamage(float damage)
     {
+        if (isInvulnerable)
+            return;
+
         health -= damage;
 
         if (health <= 0)
@@ -49,6 +65,32 @@ public class Player : SpaceObject
 
         AudioManager.instance.PlaySFX(deathSound);
         Instantiate(explosionPrefab, transform.position, Quaternion.identity);
-        Destroy(gameObject);
+
+        gameObject.SetActive(false);
+    }
+
+    public IEnumerator InvulnerabilityFlash()
+    {
+        isInvulnerable = true;
+
+        float elapsedTime = 0f;
+
+        while (elapsedTime < invulnerabilityDuration)
+        {
+            foreach (SpriteRenderer sr in spriteRenderers)
+            {
+                sr.enabled = !sr.enabled;
+            }
+
+            yield return new WaitForSeconds(flashInterval);
+            elapsedTime += flashInterval;
+        }
+
+        foreach (SpriteRenderer sr in spriteRenderers)
+        {
+            sr.enabled = true;
+        }
+
+        isInvulnerable = false;
     }
 }

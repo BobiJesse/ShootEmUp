@@ -14,10 +14,12 @@ public class ApplicationController : SingletonMono<ApplicationController>
     public EnemyWavePlayer wavePlayer;
     public EnemyWaveManager waveManager;
 
-    private int TotalScore = 0;
+    public int TotalScore = 0;
     private const int StartLives = 3;
     private const int MaxLives = 5;
     private bool isPaused = false;
+
+    private Vector3 playerStartPosition;
 
     public int Lives { get; private set; }
 
@@ -44,6 +46,7 @@ public class ApplicationController : SingletonMono<ApplicationController>
 
         ui = Instantiate(Resources.Load("UI")).GetComponent<UIController>().Init();
         player = Instantiate<PlayerController>(Resources.Load<PlayerController>("PlayersShip"));
+        playerStartPosition = player.transform.position;
 
         //Start listening events
         //PlayerController.OnPlayerDied += PlayerController_OnPlayerDied;
@@ -57,6 +60,13 @@ public class ApplicationController : SingletonMono<ApplicationController>
     {
         Lives = StartLives;
         TotalScore = 0;
+
+        // Reactivate and reset the player
+        player.transform.position = playerStartPosition;
+        player.GetComponent<Player>().health = 1f;
+        player.gameObject.SetActive(true);
+
+        ui.ShowUiView<UiViewHUD>();
         ui.GetUiView<UiViewHUD>().UpdateScore(TotalScore);
         ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
         InputController.Instance.SetGameplayInput(true);
@@ -170,17 +180,13 @@ public class ApplicationController : SingletonMono<ApplicationController>
     {
         await Awaitable.WaitForSecondsAsync(1f);
 
-        Player newPlayer = Instance.ObjectPool.GetSpaceObjectOfColor<Player>(
-            (Color32)Color.royalBlue
+        player.transform.position = playerStartPosition;
+        player.GetComponent<Player>().health = 1f;
+        player.gameObject.SetActive(true);
+
+        player.GetComponent<Player>().StartCoroutine(
+            player.GetComponent<Player>().InvulnerabilityFlash()
         );
-
-        if (newPlayer == null)
-        {
-            Debug.LogError("Player prefab was not found in the object pool!");
-            return;
-        }
-
-        Debug.Log("Player spawned successfully!");
     }
 
     private void Enemy_OnEnemyDied(Vector3 position, int score)
@@ -216,11 +222,13 @@ public class ApplicationController : SingletonMono<ApplicationController>
 
     private async void Player_OnPlayerDied(Vector3 position)
     {
+        Lives--;
+
+        ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
+
         if (Lives > 0)
         {
-            Lives--;
-            ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
-            SpawnNewPlayer();
+            await SpawnNewPlayer();
         }
         else
         {

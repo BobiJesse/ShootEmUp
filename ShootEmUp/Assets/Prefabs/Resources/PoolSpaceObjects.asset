@@ -29,12 +29,12 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4294901866
   - prefab: {fileID: 1937163079210334433, guid: 7b4f3cb6303ce6f46b981c36f36325d1, type: 3}
-    initialSize: 50
+    initialSize: 100
     colorID:
       serializedVersion: 2
       rgba: 4278190081
   - prefab: {fileID: 1937163079210334433, guid: ea94bf7fab536f040b5c80b29481268a, type: 3}
-    initialSize: 50
+    initialSize: 100
     colorID:
       serializedVersion: 2
       rgba: 4278190082

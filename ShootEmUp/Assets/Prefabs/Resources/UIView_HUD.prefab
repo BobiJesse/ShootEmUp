@@ -533,7 +533,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 57b48b372aa95f94aac4393a5a26d02d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UiViewHUD
-  DefaultState: 0
+  DefaultState: 1
   HideChildObject: {fileID: 0}
   CloseWhenAnotherViewOpens: 0
   TextScore: {fileID: 1035174782547381517}

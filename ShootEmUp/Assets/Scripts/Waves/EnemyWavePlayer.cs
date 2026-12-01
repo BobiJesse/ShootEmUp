@@ -39,6 +39,11 @@ public class EnemyWavePlayer
                         camera,
                         x,
                         texture.width);
+
+                if (obj is Enemy enemy)
+                {
+                    enemy.EnemyInit();
+                }
             }
 
             await Awaitable.WaitForSecondsAsync(wave.rowInterval, token);
