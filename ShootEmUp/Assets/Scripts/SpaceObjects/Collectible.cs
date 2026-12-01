@@ -53,6 +53,7 @@ public class Collectible : SpaceObject
                     break;
 
                 case collectibleType.health:
+                    ApplicationController.Instance.AddLives();
                     break;
 
                 case collectibleType.straightWeapon:

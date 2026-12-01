@@ -16,7 +16,7 @@ public class Enemy : SpaceObject
     public float maxHealth = 2;
     public float health;
 
-    [SerializeField] private int damage = 1;
+    [SerializeField] protected int damage = 1;
 
     public Bullet bulletPrefab;
 
@@ -29,6 +29,7 @@ public class Enemy : SpaceObject
     public GameObject explosionPrefab;
     public GameObject sineWeaponUpgradePrefab;
     public GameObject straightWeaponUpgradePrefab;
+    public GameObject moreLivesUpgradePrefab;
 
     public delegate void EnemyDiedHandler(Vector3 position, int score);
 
@@ -51,7 +52,7 @@ public class Enemy : SpaceObject
         _ = NewGameSequence(shootingCancellation.Token);
     }
 
-    public void EnemyInit()
+    public virtual void EnemyInit()
     {
         startPosition = transform.position;
         sineDirection = Random.value < 0.5f ? -1f : 1f;
@@ -89,7 +90,7 @@ public class Enemy : SpaceObject
         }
     }
 
-    private void Update()
+    protected virtual void Update()
     {
         lifeTime += Time.deltaTime;
         if (lifeTime > 3)
@@ -155,7 +156,7 @@ public class Enemy : SpaceObject
         transform.position = currentPosition;
     }
 
-    private void Shoot()
+    protected virtual void Shoot()
     {
         Bullet b = ApplicationController.Instance.ObjectPool.Get<Bullet>(bulletPrefab as Bullet);
 
@@ -163,7 +164,7 @@ public class Enemy : SpaceObject
         b.transform.position = gameObject.transform.position;
     }
 
-    private void ShootTowardsPlayer()
+    protected virtual void ShootTowardsPlayer()
     {
         Bullet b = ApplicationController.Instance.ObjectPool.Get<Bullet>(bulletPrefab);
 
@@ -171,7 +172,7 @@ public class Enemy : SpaceObject
         b.BulletInitTowardsPlayer(damage, gameObject);
     }
 
-    public void TakeDamage(float damage)
+    public virtual void TakeDamage(float damage)
     {
         health -= damage;
 
@@ -179,7 +180,7 @@ public class Enemy : SpaceObject
             Die();
     }
 
-    public void Die()
+    public virtual void Die()
     {
         Effect explosion = ApplicationController.Instance.ObjectPool.GetSpaceObjectOfColor<Effect>(Color.orangeRed);
 
@@ -212,6 +213,10 @@ public class Enemy : SpaceObject
         {
             Instantiate(sineWeaponUpgradePrefab, transform.position, Quaternion.identity);
         }
+        else if (dropChance == 4)
+        {
+            Instantiate(moreLivesUpgradePrefab, transform.position, Quaternion.identity);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
@@ -232,7 +237,7 @@ public class Enemy : SpaceObject
         }
     }
 
-    private void OnDisable()
+    protected virtual void OnDisable()
     {
         if (shootingCancellation != null)
         {

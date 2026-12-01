@@ -106,17 +106,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe60085d5be3e4e478fc9ccb51348aaf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  mainSpriteRenderer: {fileID: 0}
   movementParameters: {fileID: 11400000, guid: 7651795da0a875d4fb1c5250ae845a96, type: 2}
   targetPosition: {x: 0, y: 0}
   maxHealth: 2
   health: 0
   damage: 1
   bulletPrefab: {fileID: 1937163079210334433, guid: 2dca843a76508344b9201f5ba03af342, type: 3}
-  mainSpriteRenderer: {fileID: 0}
   dieSound: {fileID: 8300000, guid: 39d95322e08d84fc88a217e689779f38, type: 3}
   explosionPrefab: {fileID: 798969981974381761, guid: 2696497e2e8b20244ade88af918366db, type: 3}
   sineWeaponUpgradePrefab: {fileID: 7133713947479985231, guid: 63a0c9f265b0ba74faef0fa4838bc600, type: 3}
   straightWeaponUpgradePrefab: {fileID: 7133713947479985231, guid: a453ccf0dc48c9e4480dc477b97b3d66, type: 3}
+  moreLivesUpgradePrefab: {fileID: 7133713947479985231, guid: ebd1c458f5cd35c46ac97d97dc634262, type: 3}
+  scoreToGive: 1
 --- !u!61 &2161661461395206033
 BoxCollider2D:
   m_ObjectHideFlags: 0

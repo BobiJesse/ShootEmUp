@@ -16,9 +16,6 @@ MonoBehaviour:
   - waveTexture: {fileID: 2800000, guid: acc0abcbfc0f94a4f9f1eb455d1e7cf6, type: 3}
     rowInterval: 3
     delayBeforeWave: 5
-  - waveTexture: {fileID: 2800000, guid: 0db32b15f84a5a24a8f3e528205893b6, type: 3}
-    rowInterval: 1
-    delayBeforeWave: 5
-  - waveTexture: {fileID: 2800000, guid: bb5d1bfca15cf4e42beaf64e318cc91d, type: 3}
+  - waveTexture: {fileID: 2800000, guid: 31447b5b4fd63e4408b37224605a150e, type: 3}
     rowInterval: 1
     delayBeforeWave: 5

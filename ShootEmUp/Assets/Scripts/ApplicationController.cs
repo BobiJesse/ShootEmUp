@@ -235,4 +235,10 @@ public class ApplicationController : SingletonMono<ApplicationController>
             GameOver();
         }
     }
+
+    public void AddLives()
+    {
+        Lives++;
+        ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
+    }
 }
