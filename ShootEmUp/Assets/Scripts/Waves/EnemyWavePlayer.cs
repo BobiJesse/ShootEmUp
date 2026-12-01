@@ -1,3 +1,4 @@
+using System.Threading;
 using UnityEngine;
 
 public class EnemyWavePlayer
@@ -13,12 +14,12 @@ public class EnemyWavePlayer
         this.poolSpecs = poolSpecs;
     }
 
-    public async Awaitable PlayWave(EnemyWave wave)
+    public async Awaitable PlayWave(EnemyWave wave, CancellationToken token)
     {
         Texture2D texture = wave.waveTexture;
         Color32[] pixels = texture.GetPixels32();
 
-
+        //Loop through the texture from bottom left:
         for (int y = 0; y < texture.height; y++)
         {
             for (int x = 0; x < texture.width; x++)
@@ -26,20 +27,21 @@ public class EnemyWavePlayer
                 Color32 color = pixels[y * texture.width + x];
                 SpaceObject prefab = FindPrefab(color);
 
-                //Debug.Log($"Columns Checked {x} on row {y}");
-
                 if (prefab == null)
-                {
                     continue;
-                }
 
                 SpaceObject obj = objectPool.Get(prefab);
-                Enemy enemy = obj as Enemy;
-                enemy.transform.position = CameraHelper.GetSpawnPositionAbove(enemy.mainSpriteRenderer, camera, x, texture.width);
-                enemy.EnemyInit();
+
+                //Set correct position with GetSpawnPositionAbove
+                obj.transform.position =
+                    CameraHelper.GetSpawnPositionAbove(
+                        obj.mainSpriteRenderer,
+                        camera,
+                        x,
+                        texture.width);
             }
-            await Awaitable.WaitForSecondsAsync(wave.rowInterval);
-            //Debug.Log($"Rows checked {y}");
+
+            await Awaitable.WaitForSecondsAsync(wave.rowInterval, token);
         }
     }
 

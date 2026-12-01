@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using UnityEngine;
 
 public class EnemyWaveManager
@@ -8,6 +10,13 @@ public class EnemyWaveManager
 
     public int currentWave => currentWaveIndex + 1;
 
+    public delegate void WaveHandler(int waveNumber);
+
+    public static event WaveHandler OnWaveStarted;
+    public static event WaveHandler OnAllWavesFinished;
+
+    private CancellationTokenSource cancellation;
+
     public EnemyWaveManager(SOWaveSequence sequence, EnemyWavePlayer wavePlayer)
     {
         this.sequence = sequence;
@@ -16,26 +25,39 @@ public class EnemyWaveManager
 
     public async Awaitable StartWaves()
     {
-        Debug.Log("startwaves called");
-        Debug.Log($"Sequence null: {sequence == null}");
-        Debug.Log($"Wave count: {sequence.Waves?.Count}");
-
         if (sequence.Waves == null || sequence.Waves.Count == 0)
+            return;
+
+        cancellation = new CancellationTokenSource();
+        CancellationToken token = cancellation.Token;
+
+        try
         {
-            Debug.Log("sequence waves count 0, returning");
+            while (!token.IsCancellationRequested)
+            {
+                for (currentWaveIndex = 0; currentWaveIndex < sequence.Waves.Count; currentWaveIndex++)
+                {
+                    EnemyWave wave = sequence.Waves[currentWaveIndex];
+
+                    OnWaveStarted?.Invoke(currentWaveIndex);
+
+                    await Awaitable.WaitForSecondsAsync(wave.delayBeforeWave, token);
+                    await wavePlayer.PlayWave(wave, token);
+
+                    OnAllWavesFinished?.Invoke(sequence.Waves.Count - 1);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            Debug.Log("Waves cancelled");
             return;
         }
 
-        while (true)
-        {
-            Debug.Log("inside while");
-            EnemyWave wave = sequence.Waves[currentWaveIndex];
+    }
 
-            await Awaitable.WaitForSecondsAsync(wave.delayBeforeWave);
-
-            await wavePlayer.PlayWave(wave);
-
-            currentWaveIndex = (currentWaveIndex + 1) % sequence.Waves.Count;
-        }
+    public void StopWaves()
+    {
+        cancellation?.Cancel();
     }
 }

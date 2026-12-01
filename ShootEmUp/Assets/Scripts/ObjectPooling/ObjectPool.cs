@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Drawing;
 using UnityEngine;
 
 public class ObjectPool
@@ -96,5 +95,19 @@ public class ObjectPool
             return Get(prefab as T);
         else
             return null;
+    }
+
+    public void ReturnAll()
+    {
+        List<SpaceObject> activeObjects = new();
+
+        foreach (SpaceObject obj in objectPrefabs.Keys)
+        {
+            if (obj != null && obj.gameObject.activeSelf)
+                activeObjects.Add(obj);
+        }
+
+        foreach (SpaceObject obj in activeObjects)
+            Return(obj);
     }
 }

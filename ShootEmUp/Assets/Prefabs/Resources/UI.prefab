@@ -141,6 +141,10 @@ MonoBehaviour:
   Views:
   - UiLayer: 2
     View: {fileID: 4977929420187444063, guid: 4ee9578ef1b466f438be6783446d3194, type: 3}
+  - UiLayer: 1
+    View: {fileID: 6422337218996831767, guid: a7b1bbcc664e11f4ebcc349b9e55babb, type: 3}
+  - UiLayer: 0
+    View: {fileID: 5195106117791462849, guid: 871136a578356054c9e2636a447e85ec, type: 3}
 --- !u!1 &2616000590266431523
 GameObject:
   m_ObjectHideFlags: 0

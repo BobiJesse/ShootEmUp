@@ -38,12 +38,14 @@ public class UIController : MonoBehaviour
     {
         if (view != null)
         {
-            //Hide all other views
             if (_hideOtherViews)
-                UiViewInstances.Where(viewInstance => viewInstance != view).ToList().ForEach(itemToClose => itemToClose.Hide());
-            //Or only views that are marked to hide when other views open
+                UiViewInstances.Where(viewInstance => viewInstance != view)
+                    .ToList().ForEach(itemToClose => itemToClose.Hide());
             else
-                UiViewInstances.Where(viewInstance => viewInstance != view && viewInstance.CloseWhenAnotherViewOpens).ToList().ForEach(itemToClose => itemToClose.Hide());
+                UiViewInstances.Where(viewInstance => viewInstance != view && viewInstance.CloseWhenAnotherViewOpens)
+                    .ToList().ForEach(itemToClose => itemToClose.Hide());
+
+            view.Show();
         }
 
         return view;

@@ -58,3 +58,8 @@ MonoBehaviour:
     colorID:
       serializedVersion: 2
       rgba: 4278207999
+  - prefab: {fileID: 334491324062840401, guid: a2813b9ee8905db4783f2b043a434ff9, type: 3}
+    initialSize: 3
+    colorID:
+      serializedVersion: 2
+      rgba: 4292962625

@@ -20,8 +20,6 @@ public class Enemy : SpaceObject
 
     public Bullet bulletPrefab;
 
-    public SpriteRenderer mainSpriteRenderer;
-
     private CancellationTokenSource shootingCancellation;
 
     private float sineDirection = 1f;
@@ -31,6 +29,12 @@ public class Enemy : SpaceObject
     public GameObject explosionPrefab;
     public GameObject sineWeaponUpgradePrefab;
     public GameObject straightWeaponUpgradePrefab;
+
+    public delegate void EnemyDiedHandler(Vector3 position, int score);
+
+    public static event EnemyDiedHandler OnEnemyDied;
+
+    public int scoreToGive = 1;
 
     private void Awake()
     {
@@ -179,6 +183,7 @@ public class Enemy : SpaceObject
     {
         Effect explosion = ApplicationController.Instance.ObjectPool.GetSpaceObjectOfColor<Effect>(Color.orangeRed);
 
+
         if (explosion == null)
         {
             Debug.LogError("Could not find an Effect prefab with the requested color!");
@@ -191,6 +196,8 @@ public class Enemy : SpaceObject
 
         AudioManager.instance.PlaySFX(dieSound);
         //ApplicationController.Instance.ObjectPool.Return(this);
+        OnEnemyDied?.Invoke(transform.position, scoreToGive);
+
         ReturnEnemy();
         //Debug.Log(gameObject.name + " palautettu pooliin");
         Instantiate(explosionPrefab, transform.position, Quaternion.identity);

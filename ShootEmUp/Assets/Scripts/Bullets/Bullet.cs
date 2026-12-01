@@ -16,7 +16,6 @@ public class Bullet : SpaceObject
 
     public GameObject bulletOwner;
 
-    SpriteRenderer mainSpriteRenderer;
 
     private float sineDirection = 1f;
 
@@ -146,7 +145,7 @@ public class Bullet : SpaceObject
 
     private void ReturnBullet()
     {
-        Debug.Log($"Bullet returned to pool: {gameObject.name}", this);
+        //Debug.Log($"Bullet returned to pool: {gameObject.name}", this);
 
         moveTowardsPlayer = false;
         bulletOwner = null;

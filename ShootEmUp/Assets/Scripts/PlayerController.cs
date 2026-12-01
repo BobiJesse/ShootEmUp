@@ -22,6 +22,14 @@ public class PlayerController : SpaceObject
     public AudioClip weaponChangeSound;
     public AudioClip weaponUpgradeSound;
 
+    public delegate void PlayerDiedHandler(Vector3 position);
+    public delegate void HealthHandler(int current, int maximum);
+    public delegate void WeaponChangedHandler(Weapon weapon);
+
+    public static event PlayerDiedHandler OnPlayerDied;
+    public static event HealthHandler OnPlayerHealthChanged;
+    public static event WeaponChangedHandler OnWeaponChanged;
+
     private void Awake()
     {
         controls = new InputSystem_Actions();
@@ -31,8 +39,11 @@ public class PlayerController : SpaceObject
         controls.Player.Jump.started += OnFire;
         controls.Player.Jump.canceled += OnStopFire;
 
-        controls.Player.Move.performed += OnMove;
-        controls.Player.Move.canceled += OnMove;
+        InputController.Instance.OnFireDown += (b) => isFiring = b;
+        InputController.Instance.OnMove += (dir) => moveInput = dir;
+
+        //controls.Player.Move.performed += OnMove;
+        //controls.Player.Move.canceled += OnMove;
 
         rb = GetComponent<Rigidbody2D>();
 
