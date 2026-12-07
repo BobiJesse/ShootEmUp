@@ -80,7 +80,7 @@ public class ApplicationController : SingletonMono<ApplicationController>
         Player playerComponent = player.GetComponent<Player>();
 
         player.transform.position = playerStartPosition;
-        playerComponent.health = 1f;
+        playerComponent.Health = 1f;
         player.gameObject.SetActive(true);
 
         // Update UI
@@ -175,7 +175,7 @@ public class ApplicationController : SingletonMono<ApplicationController>
         Player playerComponent = player.GetComponent<Player>();
 
         player.transform.position = playerStartPosition;
-        playerComponent.health = 1f;
+        playerComponent.Health = 1f;
         player.gameObject.SetActive(true);
 
         playerComponent.StartCoroutine(

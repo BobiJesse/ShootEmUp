@@ -1,51 +1,37 @@
+
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class PlayerController : SpaceObject
 {
+    [Header("Movement")]
+    [SerializeField] private float moveSpeed = 6f;
+
+    private Vector2 moveInput;
+
+    [Header("Weapon")]
     [SerializeField] private SOWeapon weaponSpecs;
 
     private Weapon currentWeapon;
     private float nextFireTime;
     private bool isFiring;
-
-    [SerializeField] private float moveSpeed = 6f;
-
-    private InputSystem_Actions controls;
-    private Vector2 moveInput;
-
-    private Rigidbody2D rb;
-
     private bool sineGoesLeft = true;
 
+    [Header("Audio")]
     public AudioClip shootSound;
     public AudioClip weaponChangeSound;
     public AudioClip weaponUpgradeSound;
 
-    public delegate void PlayerDiedHandler(Vector3 position);
-    public delegate void HealthHandler(int current, int maximum);
-    public delegate void WeaponChangedHandler(Weapon weapon);
-
-    public static event PlayerDiedHandler OnPlayerDied;
-    public static event HealthHandler OnPlayerHealthChanged;
-    public static event WeaponChangedHandler OnWeaponChanged;
+    private InputSystem_Actions controls;
 
     private void Awake()
     {
         controls = new InputSystem_Actions();
 
-        //controls.Player.Jump.performed += OnFire;
-
         controls.Player.Jump.started += OnFire;
         controls.Player.Jump.canceled += OnStopFire;
 
-        InputController.Instance.OnFireDown += (b) => isFiring = b;
-        InputController.Instance.OnMove += (dir) => moveInput = dir;
-
-        //controls.Player.Move.performed += OnMove;
-        //controls.Player.Move.canceled += OnMove;
-
-        rb = GetComponent<Rigidbody2D>();
+        InputController.Instance.OnFireDown += HandleFireInput;
+        InputController.Instance.OnMove += HandleMoveInput;
 
         currentWeapon = new Weapon(weaponSpecs);
     }
@@ -62,9 +48,7 @@ public class PlayerController : SpaceObject
 
     private void Update()
     {
-        Vector3 movement = new Vector3(moveInput.x, moveInput.y, 0f);
-
-        transform.position += movement * moveSpeed * Time.deltaTime;
+        MovePlayer();
 
         if (isFiring)
         {
@@ -72,17 +56,29 @@ public class PlayerController : SpaceObject
         }
     }
 
-    private void OnMove(InputAction.CallbackContext context)
+    private void MovePlayer()
     {
-        moveInput = context.ReadValue<Vector2>();
+        Vector3 movement = new Vector3(moveInput.x, moveInput.y, 0f);
+
+        transform.position += movement * moveSpeed * Time.deltaTime;
     }
 
-    private void OnFire(InputAction.CallbackContext context)
+    private void HandleMoveInput(Vector2 direction)
+    {
+        moveInput = direction;
+    }
+
+    private void HandleFireInput(bool firing)
+    {
+        isFiring = firing;
+    }
+
+    private void OnFire(UnityEngine.InputSystem.InputAction.CallbackContext context)
     {
         isFiring = true;
     }
 
-    private void OnStopFire(InputAction.CallbackContext context)
+    private void OnStopFire(UnityEngine.InputSystem.InputAction.CallbackContext context)
     {
         isFiring = false;
     }
@@ -94,17 +90,16 @@ public class PlayerController : SpaceObject
 
         nextFireTime = Time.time + 1f / currentWeapon.FireSpeed;
 
-        float damage = currentWeapon.Damage;
-
         AudioManager.instance.PlaySFX(shootSound);
 
-        Bullet b = ApplicationController.Instance.ObjectPool.Get<Bullet>(
-            weaponSpecs.bulletPrefab as Bullet);
+        Bullet bullet = ApplicationController.Instance.ObjectPool.Get<Bullet>(
+            weaponSpecs.bulletPrefab
+        );
 
         float direction = sineGoesLeft ? 1f : -1f;
 
-        b.transform.position = transform.position;
-        b.BulletInit(damage, gameObject, direction);
+        bullet.transform.position = transform.position;
+        bullet.BulletInit(currentWeapon.Damage, gameObject, direction);
 
         if (weaponSpecs.chosenWeaponStyle == SOWeapon.WeaponStyle.Sine)
         {
@@ -115,23 +110,22 @@ public class PlayerController : SpaceObject
     public void ChangeWeapon(SOWeapon newWeapon)
     {
         AudioManager.instance.PlaySFX(weaponChangeSound);
+
         weaponSpecs = newWeapon;
         currentWeapon = new Weapon(weaponSpecs);
-        Debug.Log(newWeapon + "" + currentWeapon);
     }
 
     public void UpgradeWeapon()
     {
         AudioManager.instance.PlaySFX(weaponUpgradeSound);
+
         currentWeapon.IncreaseLevel();
+
         Debug.Log("Weapon level increased to " + currentWeapon.CurrentLevel);
     }
 
     public bool CheckWeapon(SOWeapon newWeapon)
     {
-        if (newWeapon == weaponSpecs)
-            return true;
-        else 
-            return false;
+        return newWeapon == weaponSpecs;
     }
 }

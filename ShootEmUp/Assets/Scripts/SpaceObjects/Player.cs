@@ -1,40 +1,35 @@
-using UnityEngine;
+
 using System.Collections;
-using UnityEngine.InputSystem;
+using UnityEngine;
 
 public class Player : SpaceObject
 {
-    public float health = 1;
+    [Header("Player Settings")]
+    [SerializeField] private float health = 1f;
 
-    public AudioClip deathSound;
+    public float Health
+    {
+        get { return health; }
+        set { health = value; }
+    }
 
-    public GameObject explosionPrefab;
-
-    public delegate void PlayerDiedHandler(Vector3 position);
-    public static event PlayerDiedHandler OnPlayerDied;
+    [Header("Death Settings")]
+    [SerializeField] private AudioClip deathSound;
+    [SerializeField] private GameObject explosionPrefab;
 
     [Header("Respawn Protection")]
-    public float invulnerabilityDuration = 2f;
-    public float flashInterval = 0.15f;
+    [SerializeField] private float invulnerabilityDuration = 2f;
+    [SerializeField] private float flashInterval = 0.15f;
 
     private bool isInvulnerable = false;
     private SpriteRenderer[] spriteRenderers;
 
+    public delegate void PlayerDiedHandler(Vector3 position);
+    public static event PlayerDiedHandler OnPlayerDied;
+
     private void Awake()
     {
         spriteRenderers = GetComponentsInChildren<SpriteRenderer>();
-    }
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
     }
 
     public void TakeDamage(float damage)
@@ -44,27 +39,23 @@ public class Player : SpaceObject
 
         health -= damage;
 
-        if (health <= 0)
+        if (health <= 0f)
         {
-            //game over
-            Debug.Log("Game Over");
             Die();
         }
     }
-
-    //public void Die()
-    //{
-    //    AudioManager.instance.PlaySFX(deathSound);
-    //    Instantiate(explosionPrefab, transform.position, Quaternion.identity);
-    //    Destroy(gameObject);
-    //}
 
     public void Die()
     {
         OnPlayerDied?.Invoke(transform.position);
 
         AudioManager.instance.PlaySFX(deathSound);
-        Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+
+        Instantiate(
+            explosionPrefab,
+            transform.position,
+            Quaternion.identity
+        );
 
         gameObject.SetActive(false);
     }
@@ -74,21 +65,25 @@ public class Player : SpaceObject
         isInvulnerable = true;
 
         float elapsedTime = 0f;
+        bool spritesVisible = true;
 
         while (elapsedTime < invulnerabilityDuration)
         {
-            foreach (SpriteRenderer sr in spriteRenderers)
+            spritesVisible = !spritesVisible;
+
+            foreach (SpriteRenderer sprite in spriteRenderers)
             {
-                sr.enabled = !sr.enabled;
+                sprite.enabled = spritesVisible;
             }
 
             yield return new WaitForSeconds(flashInterval);
+
             elapsedTime += flashInterval;
         }
 
-        foreach (SpriteRenderer sr in spriteRenderers)
+        foreach (SpriteRenderer sprite in spriteRenderers)
         {
-            sr.enabled = true;
+            sprite.enabled = true;
         }
 
         isInvulnerable = false;
