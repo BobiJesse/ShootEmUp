@@ -9,16 +9,14 @@ public class BossEnemy : Enemy
     [SerializeField] private float leftLimit = -7f;
     [SerializeField] private float rightLimit = 7f;
     [SerializeField] private float stopPositionY = 3f;
-    private float movementStartX;
-    private float movementDirection = 1f;
 
     [Header("Boss Attack")]
     [SerializeField] private float bossAttackInterval = 3f;
     [SerializeField] private int fanBulletCount = 5;
     [SerializeField] private float fanSpread = 60f;
 
-    private bool hasEntered = false;
-    private float movementTime = 0f;
+    private bool hasReachedEntryPosition = false;
+    private float movementDirection = 1f;
 
     private CancellationTokenSource bossAttackCancellation;
 
@@ -26,49 +24,66 @@ public class BossEnemy : Enemy
     {
         base.EnemyInit();
 
-        hasEntered = false;
-        movementTime = 0f;
+        hasReachedEntryPosition = false;
+        movementDirection = 1f;
     }
 
     protected override void Update()
     {
-        if (!hasEntered)
+        if (!hasReachedEntryPosition)
         {
-            transform.position += Vector3.down * enterSpeed * Time.deltaTime;
-
-            if (transform.position.y <= stopPositionY)
-            {
-                hasEntered = true;
-                bossAttackCancellation = new CancellationTokenSource();
-                _ = BossAttackSequence(bossAttackCancellation.Token);
-
-                movementStartX = transform.position.x;
-                movementTime = 0f;
-                movementDirection = 1f;
-            }
+            EnterArena();
         }
         else
         {
-            float newX = transform.position.x +
-    horizontalSpeed * movementDirection * Time.deltaTime;
-
-            if (newX >= rightLimit)
-            {
-                newX = rightLimit;
-                movementDirection = -1f;
-            }
-            else if (newX <= leftLimit)
-            {
-                newX = leftLimit;
-                movementDirection = 1f;
-            }
-
-            transform.position = new Vector3(
-                newX,
-                stopPositionY,
-                transform.position.z
-            );
+            MoveHorizontally();
         }
+    }
+
+    private void EnterArena()
+    {
+        transform.position += Vector3.down * enterSpeed * Time.deltaTime;
+
+        if (transform.position.y <= stopPositionY)
+        {
+            Vector3 position = transform.position;
+            position.y = stopPositionY;
+            transform.position = position;
+
+            hasReachedEntryPosition = true;
+
+            StartBossAttacks();
+        }
+    }
+
+    private void MoveHorizontally()
+    {
+        float newX = transform.position.x +
+            horizontalSpeed * movementDirection * Time.deltaTime;
+
+        if (newX >= rightLimit)
+        {
+            newX = rightLimit;
+            movementDirection = -1f;
+        }
+        else if (newX <= leftLimit)
+        {
+            newX = leftLimit;
+            movementDirection = 1f;
+        }
+
+        transform.position = new Vector3(
+            newX,
+            stopPositionY,
+            transform.position.z
+        );
+    }
+
+    private void StartBossAttacks()
+    {
+        bossAttackCancellation = new CancellationTokenSource();
+
+        _ = BossAttackSequence(bossAttackCancellation.Token);
     }
 
     private async Awaitable BossAttackSequence(CancellationToken token)
@@ -84,7 +99,7 @@ public class BossEnemy : Enemy
         }
         catch (System.OperationCanceledException)
         {
-            // Boss attack was cancelled.
+            // Boss attack cancelled
         }
     }
 
@@ -95,21 +110,31 @@ public class BossEnemy : Enemy
 
     private void BossAttack()
     {
+        if (fanBulletCount <= 0)
+            return;
+
         float startAngle = -fanSpread / 2f;
+        float angleStep = fanBulletCount > 1
+            ? fanSpread / (fanBulletCount - 1)
+            : 0f;
 
         for (int i = 0; i < fanBulletCount; i++)
         {
-            float angle = startAngle +
-                (fanSpread / (fanBulletCount - 1)) * i;
+            float angle = fanBulletCount > 1
+                ? startAngle + angleStep * i
+                : 0f;
 
             Bullet bullet = ApplicationController.Instance.ObjectPool
                 .Get<Bullet>(bulletPrefab);
 
             bullet.transform.position = transform.position;
-
-            //bullet.BulletInit(damage, gameObject, angle);
             bullet.BulletInitInDirection(damage, gameObject, angle);
         }
+    }
+
+    protected override bool CanShoot()
+    {
+        return hasReachedEntryPosition;
     }
 
     protected override void OnDisable()
@@ -122,11 +147,5 @@ public class BossEnemy : Enemy
             bossAttackCancellation.Dispose();
             bossAttackCancellation = null;
         }
-    }
-
-    protected override bool CanShoot()
-    {
-        return hasEntered;
-        //return false;
     }
 }
