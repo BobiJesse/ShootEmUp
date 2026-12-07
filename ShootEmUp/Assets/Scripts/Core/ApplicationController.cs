@@ -1,32 +1,35 @@
+
 using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.InputSystem.XInput;
 
 public class ApplicationController : SingletonMono<ApplicationController>
 {
+    [Header("Player")]
     public PlayerController player { get; private set; }
-    private UIController ui;
+    private Vector3 playerStartPosition;
 
-    [HideInInspector]
-    public SOPoolSpaceObjects PoolSpaceObjects;
-    public SOWaveSequence waveSequence;
-
-    public EnemyWavePlayer wavePlayer;
-    public EnemyWaveManager waveManager;
-
+    [Header("Game Settings")]
     public int TotalScore = 0;
+    public int Lives { get; private set; }
+
     private const int StartLives = 3;
     private const int MaxLives = 5;
     private bool isPaused = false;
 
-    private Vector3 playerStartPosition;
-
-    public AudioClip moreLivesSound;
-
-    public int Lives { get; private set; }
+    [Header("Object Pool")]
+    [HideInInspector]
+    public SOPoolSpaceObjects PoolSpaceObjects;
 
     [System.NonSerialized]
     public ObjectPool ObjectPool = new ObjectPool();
+
+    [Header("Wave System")]
+    public SOWaveSequence waveSequence;
+    public EnemyWavePlayer wavePlayer;
+    public EnemyWaveManager waveManager;
+
+    [Header("UI")]
+    private UIController ui;
 
     [RuntimeInitializeOnLoadMethod]
     static void OnInit()
@@ -36,22 +39,29 @@ public class ApplicationController : SingletonMono<ApplicationController>
 
     public void Init()
     {
-        //Load Scriptable object with a list of prefab references
+        // Load ScriptableObjects
         PoolSpaceObjects = Resources.Load<SOPoolSpaceObjects>("PoolSpaceObjects");
-
         waveSequence = Resources.Load<SOWaveSequence>("WaveSequence");
-        //Then initialize pool(s) with amount of initialSize
+
+        // Initialize object pool
         InitObjectPool();
 
+        // Initialize wave systems
         wavePlayer = new EnemyWavePlayer(ObjectPool, Camera.main, PoolSpaceObjects);
         waveManager = new EnemyWaveManager(waveSequence, wavePlayer);
 
-        ui = Instantiate(Resources.Load("UI")).GetComponent<UIController>().Init();
-        player = Instantiate<PlayerController>(Resources.Load<PlayerController>("PlayersShip"));
+        // Initialize UI and player
+        ui = Instantiate(Resources.Load("UI"))
+            .GetComponent<UIController>()
+            .Init();
+
+        player = Instantiate<PlayerController>(
+            Resources.Load<PlayerController>("PlayersShip")
+        );
+
         playerStartPosition = player.transform.position;
 
-        //Start listening events
-        //PlayerController.OnPlayerDied += PlayerController_OnPlayerDied;
+        // Subscribe to events
         Enemy.OnEnemyDied += Enemy_OnEnemyDied;
         EnemyWaveManager.OnWaveStarted += WaveManager_OnWaveStarted;
         EnemyWaveManager.OnAllWavesFinished += WaveManager_OnAllWavesFinished;
@@ -63,44 +73,40 @@ public class ApplicationController : SingletonMono<ApplicationController>
         Lives = StartLives;
         TotalScore = 0;
 
-        // Reactivate and reset the player
+        isPaused = false;
+        Time.timeScale = 1f;
+
+        // Reset player
+        Player playerComponent = player.GetComponent<Player>();
+
         player.transform.position = playerStartPosition;
-        player.GetComponent<Player>().health = 1f;
+        playerComponent.health = 1f;
         player.gameObject.SetActive(true);
 
+        // Update UI
         ui.ShowUiView<UiViewHUD>();
         ui.GetUiView<UiViewHUD>().UpdateScore(TotalScore);
         ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
+
         InputController.Instance.SetGameplayInput(true);
-        //SpawnNewPlayer();
-        Awaitable awaitable = waveManager.StartWaves();
+
+        // Start waves
+        _ = waveManager.StartWaves();
+
+        // Subscribe to pause input
+        InputController.Instance.OnPausePressed -= TogglePauseGame;
         InputController.Instance.OnPausePressed += TogglePauseGame;
-        //Awaitable awaitable = NewGameSequence();
-        //awaitable.Cancel(); <-- jos awaitable tarvitsee lopettaa, se voidaan tehdä Cancel-metodilla (tai tokenilla, mutta tämä on helpompi tapa)
-    }
-    private async Awaitable NewGameSequence()
-    {
-        for (int i = 0; i < 10; i++)
-        {
-            for (int j = 3; j > 0; j--)
-            {
-                Debug.Log(j + "...");
-                await Awaitable.WaitForSecondsAsync(1f);
-            }
-                SpawnTestEnemies(6);
-            await Awaitable.WaitForSecondsAsync(5f);
-        }
     }
 
     public void QuitGame()
     {
-    #if UNITY_EDITOR
+#if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
-    #else
-    Application.Quit();
-    #endif
+#else
+        Application.Quit();
+#endif
     }
-    
+
     private void InitObjectPool()
     {
         foreach (PoolEntry entry in PoolSpaceObjects.poolObjects)
@@ -109,39 +115,29 @@ public class ApplicationController : SingletonMono<ApplicationController>
         }
     }
 
-    private void SpawnTestEnemies(int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            Enemy enemy = ObjectPool.Get(PoolSpaceObjects.poolObjects[Random.Range(0, 3)].prefab as Enemy);
-
-            enemy.transform.position =
-                CameraHelper.GetSpawnPositionAbove(
-                    enemy.mainSpriteRenderer,
-                    Camera.main,
-                    i,
-                    count);
-
-            enemy.EnemyInit();
-        }
-    }
-
     protected override void OnDestroy()
     {
-        //Stop listening events(even though this is Singleton)
-        //PlayerController.OnPlayerDied -= PlayerController_OnPlayerDied;
+        // Unsubscribe from events
         Player.OnPlayerDied -= Player_OnPlayerDied;
         Enemy.OnEnemyDied -= Enemy_OnEnemyDied;
         EnemyWaveManager.OnWaveStarted -= WaveManager_OnWaveStarted;
         EnemyWaveManager.OnAllWavesFinished -= WaveManager_OnAllWavesFinished;
-        InputController.Instance.OnPausePressed -= TogglePauseGame;
+
+        if (InputController.Instance != null)
+        {
+            InputController.Instance.OnPausePressed -= TogglePauseGame;
+        }
     }
 
     public void ReturnToMainMenu()
     {
         waveManager.StopWaves();
 
+        InputController.Instance.OnPausePressed -= TogglePauseGame;
+
+        isPaused = false;
         Time.timeScale = 1f;
+
         InputController.Instance.SetGameplayInput(false);
 
         ObjectPool.ReturnAll();
@@ -166,50 +162,31 @@ public class ApplicationController : SingletonMono<ApplicationController>
     private void GameOver()
     {
         Debug.Log("GAME OVER");
+
         ui.ShowUiView<UiViewGameOver>();
 
         InputController.Instance.OnPausePressed -= TogglePauseGame;
     }
 
-    //private async Awaitable SpawnNewPlayer()
-    //{
-    //    await Awaitable.WaitForSecondsAsync(1f);
-    //    //Instance.ObjectPool.GetSpaceObjectOfColor<PlayerController>(Color.royalBlue);
-    //    Instance.ObjectPool.GetSpaceObjectOfColor<PlayerController>((Color32)Color.royalBlue);
-    //}
-
     private async Awaitable SpawnNewPlayer()
     {
         await Awaitable.WaitForSecondsAsync(1f);
 
+        Player playerComponent = player.GetComponent<Player>();
+
         player.transform.position = playerStartPosition;
-        player.GetComponent<Player>().health = 1f;
+        playerComponent.health = 1f;
         player.gameObject.SetActive(true);
 
-        player.GetComponent<Player>().StartCoroutine(
-            player.GetComponent<Player>().InvulnerabilityFlash()
+        playerComponent.StartCoroutine(
+            playerComponent.InvulnerabilityFlash()
         );
     }
 
     private void Enemy_OnEnemyDied(Vector3 position, int score)
     {
-
-        //ShowEffect(Color.orangeRed, position);
         TotalScore += score;
         ui.GetUiView<UiViewHUD>().UpdateScore(TotalScore);
-    }
-
-    private void PlayerController_OnPlayerDied(Vector3 position)
-    {
-        //ShowEffect(Color.orangeRed, position);
-
-        if (Lives > 0)
-        {
-            Lives--;
-            SpawnNewPlayer();
-        }
-        else
-            GameOver();
     }
 
     private void WaveManager_OnAllWavesFinished(int waveNumber)
@@ -240,8 +217,8 @@ public class ApplicationController : SingletonMono<ApplicationController>
 
     public void AddLives()
     {
-        Lives++;
+        Lives = Mathf.Min(Lives + 1, MaxLives);
+
         ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
-        AudioManager.instance.PlaySFX(moreLivesSound);
     }
 }

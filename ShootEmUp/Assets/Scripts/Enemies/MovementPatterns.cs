@@ -1,6 +1,5 @@
 using Kryz.Tweening;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public static class MovementPatterns
 {

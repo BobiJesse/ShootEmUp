@@ -3,56 +3,66 @@ using UnityEngine;
 
 public class Bullet : SpaceObject
 {
+    [Header("Movement Settings")]
     [SerializeField] private SOMovementParameters movementParameters;
 
     private float elapsedTime;
     private Vector2 startPosition;
     private Vector2 targetPosition;
     private Vector2 bulletDirection;
-    private bool moveTowardsPlayer;
-    private float lifetTime = 0;
-    [SerializeField] private string tagNameForHit;
-    public float damage;
-
-    public GameObject bulletOwner;
-
 
     private float sineDirection = 1f;
+
+    private bool moveTowardsPlayer;
     private bool useCustomDirection;
 
-    private void Start()
+    [Header("Bullet Settings")]
+    [SerializeField] private string tagNameForHit;
+    public float damage = 1f;
+    public GameObject bulletOwner;
+
+    [Header("Lifetime Settings")]
+    [SerializeField] private float lifetime = 3f;
+
+    private float lifetimeTimer;
+
+    private void Awake()
     {
-        startPosition = transform.position;
         mainSpriteRenderer = GetComponent<SpriteRenderer>();
     }
 
     private void Update()
     {
-        lifetTime += Time.deltaTime;
+        lifetimeTimer += Time.deltaTime;
 
-        if (lifetTime > 3)
+        if (lifetimeTimer >= lifetime)
         {
-            lifetTime = 0;
+            lifetimeTimer = 0f;
             CheckVisibilityInCamera();
 
             if (!gameObject.activeInHierarchy)
-            {
                 return;
-            }
         }
 
-        if (moveTowardsPlayer)
+        // Handle bullets with a fixed direction
+        if (moveTowardsPlayer || useCustomDirection)
         {
-            transform.position += (Vector3)(bulletDirection * movementParameters.speed * Time.deltaTime);
+            MoveInDirection();
             return;
         }
 
-        if (useCustomDirection)
-        {
-            transform.position += (Vector3)(bulletDirection * movementParameters.speed * Time.deltaTime);
-            return;
-        }
+        UpdateMovementPattern();
+    }
 
+    private void MoveInDirection()
+    {
+        transform.position += (Vector3)(
+            bulletDirection * movementParameters.speed * Time.deltaTime
+        );
+    }
+
+    private void UpdateMovementPattern()
+    {
         Vector2 currentPosition = transform.position;
 
         switch (movementParameters.Pattern)
@@ -91,16 +101,13 @@ public class Bullet : SpaceObject
         transform.position = currentPosition;
     }
 
-    public void BulletInit(float _weaponDamage, GameObject owner, float direction)
+    public void BulletInit(float weaponDamage, GameObject owner, float direction)
     {
-        useCustomDirection = false;
-        moveTowardsPlayer = false;
-        damage = _weaponDamage;
-        bulletOwner = owner;
+        ResetBullet(weaponDamage, owner);
 
-        // Reset movement
-        elapsedTime = 0f;
-        lifetTime = 0f;
+        moveTowardsPlayer = false;
+        useCustomDirection = false;
+
         startPosition = transform.position;
         targetPosition = ApplicationController.Instance.player.transform.position;
 
@@ -109,11 +116,10 @@ public class Bullet : SpaceObject
 
     public void BulletInitInDirection(float bulletDamage, GameObject owner, float angle)
     {
+        ResetBullet(bulletDamage, owner);
+
         moveTowardsPlayer = false;
         useCustomDirection = true;
-
-        damage = bulletDamage;
-        bulletOwner = owner;
 
         float radians = angle * Mathf.Deg2Rad;
 
@@ -121,63 +127,72 @@ public class Bullet : SpaceObject
             Mathf.Sin(radians),
             -Mathf.Cos(radians)
         );
-
-        lifetTime = 0f;
-        elapsedTime = 0f;
     }
 
     public void BulletInitTowardsPlayer(float bulletDamage, GameObject owner)
     {
-        damage = bulletDamage;
-        bulletOwner = owner;
+        ResetBullet(bulletDamage, owner);
 
         Vector2 playerPosition = ApplicationController.Instance.player.transform.position;
         Vector2 bulletPosition = transform.position;
 
         bulletDirection = (playerPosition - bulletPosition).normalized;
-        moveTowardsPlayer = true;
 
-        lifetTime = 0f;
-        elapsedTime = 0f;
+        moveTowardsPlayer = true;
+        useCustomDirection = false;
     }
 
-    protected void CheckVisibilityInCamera()
+    private void ResetBullet(float bulletDamage, GameObject owner)
+    {
+        damage = bulletDamage;
+        bulletOwner = owner;
+
+        elapsedTime = 0f;
+        lifetimeTimer = 0f;
+
+        bulletDirection = Vector2.zero;
+
+        moveTowardsPlayer = false;
+        useCustomDirection = false;
+    }
+
+    private void CheckVisibilityInCamera()
     {
         if (!CameraHelper.SpriteBoundsInCameraView(mainSpriteRenderer, Camera.main))
         {
             ReturnBullet();
-            //ApplicationController.Instance.ObjectPool.Return(this);
-            //Debug.Log(gameObject.name + " palautettu pooliin");
         }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag(tagNameForHit))
-        {
-            if (collision.TryGetComponent<Enemy>(out Enemy enemy))
-            {
-                enemy.TakeDamage(damage);
-                ReturnBullet();
-                //Debug.LogWarning("The enemy took " + damage + " damage");
-            }
+        if (!collision.CompareTag(tagNameForHit))
+            return;
 
-            else if (collision.TryGetComponent<Player>(out Player player))
-            {
-                player.TakeDamage(damage);
-                ReturnBullet();
-            }
+        if (collision.TryGetComponent<Enemy>(out Enemy enemy))
+        {
+            enemy.TakeDamage(damage);
+            ReturnBullet();
+        }
+        else if (collision.TryGetComponent<Player>(out Player player))
+        {
+            player.TakeDamage(damage);
+            ReturnBullet();
         }
     }
 
     private void ReturnBullet()
     {
-        //Debug.Log($"Bullet returned to pool: {gameObject.name}", this);
-
         moveTowardsPlayer = false;
+        useCustomDirection = false;
+
         bulletOwner = null;
         damage = 1f;
+
+        bulletDirection = Vector2.zero;
+        elapsedTime = 0f;
+        lifetimeTimer = 0f;
+
         ApplicationController.Instance.ObjectPool.Return(this);
-        useCustomDirection = false;
     }
 }

@@ -154,7 +154,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BossEnemy
   mainSpriteRenderer: {fileID: 4127869741192676967}
   movementParameters: {fileID: 11400000, guid: 257411962733c18439e1db99d93a8fef, type: 2}
-  targetPosition: {x: 0, y: 0}
   maxHealth: 100
   health: 0
   damage: 1
@@ -171,5 +170,5 @@ MonoBehaviour:
   rightLimit: 8
   stopPositionY: 3
   bossAttackInterval: 2
-  fanBulletCount: 9
-  fanSpread: 120
+  fanBulletCount: 11
+  fanSpread: 150

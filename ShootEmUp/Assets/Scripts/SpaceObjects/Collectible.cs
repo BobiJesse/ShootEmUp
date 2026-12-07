@@ -1,11 +1,20 @@
+
 using UnityEngine;
 
 public class Collectible : SpaceObject
 {
-    SpriteRenderer renderer;
-    [SerializeField] private SOWeapon weaponToGive;
+    [Header("Visuals")]
+    private SpriteRenderer spriteRenderer;
 
-    public enum collectibleType
+    [Header("Collectible Settings")]
+    [SerializeField] private SOWeapon weaponToGive;
+    [SerializeField] private float fallSpeed = 1f;
+    [SerializeField] private float lifeTime = 10f;
+
+    [Header("Audio")]
+    public AudioClip pickUpSound;
+
+    public enum CollectibleType
     {
         coin,
         health,
@@ -14,62 +23,66 @@ public class Collectible : SpaceObject
         sineWeapon
     }
 
-    public collectibleType chosenType;
+    [SerializeField] private CollectibleType chosenType;
 
-    public void Awake()
+    private float lifeTimer;
+
+    private void Awake()
     {
-        renderer = GetComponent<SpriteRenderer>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Start()
     {
-        if (chosenType == collectibleType.coin)
+        if (chosenType == CollectibleType.coin)
         {
-            renderer.color = Color.yellow;
+            spriteRenderer.color = Color.yellow;
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    private void Update()
     {
+        // Move the collectible downwards
+        transform.position += Vector3.down * fallSpeed * Time.deltaTime;
 
+        // Destroy the collectible after its lifetime
+        lifeTimer += Time.deltaTime;
+
+        if (lifeTimer >= lifeTime)
+        {
+            Destroy(gameObject);
+        }
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        if (!collision.CompareTag("Player"))
+            return;
+
+        PlayerController player = collision.GetComponent<PlayerController>();
+
+        if (player == null)
+            return;
+
+        Destroy(gameObject);
+
+        switch (chosenType)
         {
-            PlayerController player = collision.GetComponent<PlayerController>();
+            case CollectibleType.coin:
+                break;
 
-            if (player == null)
-                return;
+            case CollectibleType.health:
+                ApplicationController.Instance.AddLives();
+                AudioManager.instance.PlaySFX(pickUpSound);
+                break;
 
-            Destroy(gameObject);
-
-            switch (chosenType)
-            {
-                case collectibleType.coin:
-                    break;
-
-                case collectibleType.health:
-                    ApplicationController.Instance.AddLives();
-                    break;
-
-                case collectibleType.straightWeapon:
-                    if (player.CheckWeapon(weaponToGive))
-                        player.UpgradeWeapon();
-                    else
-                        player.ChangeWeapon(weaponToGive);
-                    break;
-
-                case collectibleType.sineWeapon:
-                    if (player.CheckWeapon(weaponToGive))
-                        player.UpgradeWeapon();
-                    else
-                        player.ChangeWeapon(weaponToGive);
-                    break;
-            }
+            case CollectibleType.straightWeapon:
+            case CollectibleType.sineWeapon:
+                if (player.CheckWeapon(weaponToGive))
+                    player.UpgradeWeapon();
+                else
+                    player.ChangeWeapon(weaponToGive);
+                break;
         }
     }
 }

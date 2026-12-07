@@ -107,7 +107,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a2a4e4dac484b948b15e48e3f665b1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
+  mainSpriteRenderer: {fileID: 0}
   weaponToGive: {fileID: 11400000, guid: c85b6a3d37bb79745b1785f20f796e5d, type: 2}
+  fallSpeed: 1
+  lifeTime: 20
   chosenType: 4
 --- !u!58 &6105428806016050751
 CircleCollider2D:

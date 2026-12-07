@@ -48,7 +48,7 @@ public class Enemy : SpaceObject
         health = maxHealth;
 
         shootingCancellation = new CancellationTokenSource();
-        _ = NewGameSequence(shootingCancellation.Token);
+        _ = EnemyShootingSequence(shootingCancellation.Token);
     }
 
     public virtual void EnemyInit()
@@ -61,7 +61,7 @@ public class Enemy : SpaceObject
         targetPosition = (Vector2)transform.position + Vector2.down * 3f;
     }
 
-    private async Awaitable NewGameSequence(CancellationToken token)
+    private async Awaitable EnemyShootingSequence(CancellationToken token)
     {
         try
         {
