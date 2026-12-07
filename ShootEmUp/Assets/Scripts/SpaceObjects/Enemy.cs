@@ -42,7 +42,7 @@ public class Enemy : SpaceObject
         mainSpriteRenderer = GetComponent<SpriteRenderer>();
     }
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         startPosition = transform.position;
         //targetPosition = ApplicationController.Instance.player.transform.position + targetPositionOffSet;
@@ -69,6 +69,11 @@ public class Enemy : SpaceObject
             while (true)
             {
                 await Awaitable.WaitForSecondsAsync(1f, token);
+
+                if (!CanShoot())
+                {
+                    continue;
+                }
 
                 switch(movementParameters.Pattern)
                 {
@@ -251,5 +256,10 @@ public class Enemy : SpaceObject
     {
         ApplicationController.Instance.ObjectPool.Return(this);
         health = maxHealth;
+    }
+
+    protected virtual bool CanShoot()
+    {
+        return true;
     }
 }

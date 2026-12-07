@@ -167,9 +167,9 @@ MonoBehaviour:
   scoreToGive: 100
   enterSpeed: 2
   horizontalSpeed: 3
-  leftLimit: -7
-  rightLimit: 7
+  leftLimit: -8
+  rightLimit: 8
   stopPositionY: 3
-  bossAttackInterval: 3
-  fanBulletCount: 5
-  fanSpread: 60
+  bossAttackInterval: 2
+  fanBulletCount: 9
+  fanSpread: 120

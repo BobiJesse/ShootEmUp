@@ -18,6 +18,7 @@ public class Bullet : SpaceObject
 
 
     private float sineDirection = 1f;
+    private bool useCustomDirection;
 
     private void Start()
     {
@@ -41,6 +42,12 @@ public class Bullet : SpaceObject
         }
 
         if (moveTowardsPlayer)
+        {
+            transform.position += (Vector3)(bulletDirection * movementParameters.speed * Time.deltaTime);
+            return;
+        }
+
+        if (useCustomDirection)
         {
             transform.position += (Vector3)(bulletDirection * movementParameters.speed * Time.deltaTime);
             return;
@@ -86,6 +93,7 @@ public class Bullet : SpaceObject
 
     public void BulletInit(float _weaponDamage, GameObject owner, float direction)
     {
+        useCustomDirection = false;
         moveTowardsPlayer = false;
         damage = _weaponDamage;
         bulletOwner = owner;
@@ -97,6 +105,25 @@ public class Bullet : SpaceObject
         targetPosition = ApplicationController.Instance.player.transform.position;
 
         sineDirection = direction;
+    }
+
+    public void BulletInitInDirection(float bulletDamage, GameObject owner, float angle)
+    {
+        moveTowardsPlayer = false;
+        useCustomDirection = true;
+
+        damage = bulletDamage;
+        bulletOwner = owner;
+
+        float radians = angle * Mathf.Deg2Rad;
+
+        bulletDirection = new Vector2(
+            Mathf.Sin(radians),
+            -Mathf.Cos(radians)
+        );
+
+        lifetTime = 0f;
+        elapsedTime = 0f;
     }
 
     public void BulletInitTowardsPlayer(float bulletDamage, GameObject owner)
@@ -151,5 +178,6 @@ public class Bullet : SpaceObject
         bulletOwner = null;
         damage = 1f;
         ApplicationController.Instance.ObjectPool.Return(this);
+        useCustomDirection = false;
     }
 }

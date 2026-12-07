@@ -5,10 +5,12 @@ public class BossEnemy : Enemy
 {
     [Header("Boss Movement")]
     [SerializeField] private float enterSpeed = 2f;
-    [SerializeField] private float horizontalSpeed = 3f;
+    [SerializeField] private float horizontalSpeed = 1f;
     [SerializeField] private float leftLimit = -7f;
     [SerializeField] private float rightLimit = 7f;
     [SerializeField] private float stopPositionY = 3f;
+    private float movementStartX;
+    private float movementDirection = 1f;
 
     [Header("Boss Attack")]
     [SerializeField] private float bossAttackInterval = 3f;
@@ -26,9 +28,6 @@ public class BossEnemy : Enemy
 
         hasEntered = false;
         movementTime = 0f;
-
-        bossAttackCancellation = new CancellationTokenSource();
-        _ = BossAttackSequence(bossAttackCancellation.Token);
     }
 
     protected override void Update()
@@ -38,17 +37,31 @@ public class BossEnemy : Enemy
             transform.position += Vector3.down * enterSpeed * Time.deltaTime;
 
             if (transform.position.y <= stopPositionY)
+            {
                 hasEntered = true;
+                bossAttackCancellation = new CancellationTokenSource();
+                _ = BossAttackSequence(bossAttackCancellation.Token);
+
+                movementStartX = transform.position.x;
+                movementTime = 0f;
+                movementDirection = 1f;
+            }
         }
         else
         {
-            movementTime += horizontalSpeed * Time.deltaTime;
+            float newX = transform.position.x +
+    horizontalSpeed * movementDirection * Time.deltaTime;
 
-            float newX = Mathf.Lerp(
-                leftLimit,
-                rightLimit,
-                Mathf.PingPong(movementTime, 1f)
-            );
+            if (newX >= rightLimit)
+            {
+                newX = rightLimit;
+                movementDirection = -1f;
+            }
+            else if (newX <= leftLimit)
+            {
+                newX = leftLimit;
+                movementDirection = 1f;
+            }
 
             transform.position = new Vector3(
                 newX,
@@ -75,6 +88,11 @@ public class BossEnemy : Enemy
         }
     }
 
+    protected override void Shoot()
+    {
+        ShootTowardsPlayer();
+    }
+
     private void BossAttack()
     {
         float startAngle = -fanSpread / 2f;
@@ -89,17 +107,26 @@ public class BossEnemy : Enemy
 
             bullet.transform.position = transform.position;
 
-            bullet.BulletInit(damage, gameObject, angle);
+            //bullet.BulletInit(damage, gameObject, angle);
+            bullet.BulletInitInDirection(damage, gameObject, angle);
         }
     }
 
     protected override void OnDisable()
     {
+        base.OnDisable();
+
         if (bossAttackCancellation != null)
         {
             bossAttackCancellation.Cancel();
             bossAttackCancellation.Dispose();
             bossAttackCancellation = null;
         }
+    }
+
+    protected override bool CanShoot()
+    {
+        return hasEntered;
+        //return false;
     }
 }
