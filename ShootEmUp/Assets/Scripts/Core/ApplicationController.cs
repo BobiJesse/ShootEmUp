@@ -21,6 +21,8 @@ public class ApplicationController : SingletonMono<ApplicationController>
 
     private Vector3 playerStartPosition;
 
+    public AudioClip moreLivesSound;
+
     public int Lives { get; private set; }
 
     [System.NonSerialized]
@@ -240,5 +242,6 @@ public class ApplicationController : SingletonMono<ApplicationController>
     {
         Lives++;
         ui.GetUiView<UiViewHUD>().UpdateLives(Lives);
+        AudioManager.instance.PlaySFX(moreLivesSound);
     }
 }

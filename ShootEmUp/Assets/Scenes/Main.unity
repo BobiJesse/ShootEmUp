@@ -988,6 +988,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a2a4e4dac484b948b15e48e3f665b1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
+  mainSpriteRenderer: {fileID: 0}
   weaponToGive: {fileID: 0}
   chosenType: 0
 --- !u!212 &345904858
@@ -2264,6 +2265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a2a4e4dac484b948b15e48e3f665b1a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Collectible
+  mainSpriteRenderer: {fileID: 0}
   weaponToGive: {fileID: 0}
   chosenType: 0
 --- !u!212 &653191277
@@ -3016,7 +3018,7 @@ AudioSource:
   m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
-  Loop: 0
+  Loop: 1
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0

@@ -1,41 +1,41 @@
 
 using System.Threading;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class Enemy : SpaceObject
 {
+    [Header("Movement")]
     [SerializeField] private SOMovementParameters movementParameters;
 
     private float elapsedTime;
     private Vector2 startPosition;
-    public Vector2 targetPosition;
-    private Vector3 targetPositionOffSet = new Vector3 (0, 1, 0);
-    private float lifeTime = 0;
+    private Vector2 targetPosition;
+    private float visibilityCheckTimer;
 
-    public float maxHealth = 2;
+    [Header("Health")]
+    [SerializeField] private float maxHealth = 2;
     public float health;
 
     [SerializeField] protected int damage = 1;
 
+    [Header("Shooting")]
     public Bullet bulletPrefab;
 
     private CancellationTokenSource shootingCancellation;
-
     private float sineDirection = 1f;
 
+    [Header("Effects")]
     public AudioClip dieSound;
-
     public GameObject explosionPrefab;
     public GameObject sineWeaponUpgradePrefab;
     public GameObject straightWeaponUpgradePrefab;
     public GameObject moreLivesUpgradePrefab;
 
+    [Header("Score")]
+    [SerializeField] private int scoreToGive = 1;
+
     public delegate void EnemyDiedHandler(Vector3 position, int score);
-
     public static event EnemyDiedHandler OnEnemyDied;
-
-    public int scoreToGive = 1;
 
     private void Awake()
     {
@@ -45,7 +45,6 @@ public class Enemy : SpaceObject
     protected virtual void OnEnable()
     {
         startPosition = transform.position;
-        //targetPosition = ApplicationController.Instance.player.transform.position + targetPositionOffSet;
         health = maxHealth;
 
         shootingCancellation = new CancellationTokenSource();
@@ -58,8 +57,8 @@ public class Enemy : SpaceObject
         sineDirection = Random.value < 0.5f ? -1f : 1f;
         health = maxHealth;
         elapsedTime = 0f;
+
         targetPosition = (Vector2)transform.position + Vector2.down * 3f;
-        //targetPosition = ApplicationController.Instance.player.transform.position + targetPositionOffSet;
     }
 
     private async Awaitable NewGameSequence(CancellationToken token)
@@ -71,11 +70,9 @@ public class Enemy : SpaceObject
                 await Awaitable.WaitForSecondsAsync(1f, token);
 
                 if (!CanShoot())
-                {
                     continue;
-                }
 
-                switch(movementParameters.Pattern)
+                switch (movementParameters.Pattern)
                 {
                     case SOMovementParameters.MovePattern.Straight:
                         ShootTowardsPlayer();
@@ -91,19 +88,29 @@ public class Enemy : SpaceObject
         }
         catch (System.OperationCanceledException)
         {
-            // Shooting was cancelled.
+            // Shooting was cancelled
         }
     }
 
     protected virtual void Update()
     {
-        lifeTime += Time.deltaTime;
-        if (lifeTime > 3)
+        CheckEnemyVisibility();
+        UpdateMovement();
+    }
+
+    private void CheckEnemyVisibility()
+    {
+        visibilityCheckTimer += Time.deltaTime;
+
+        if (visibilityCheckTimer >= 3f)
         {
-            lifeTime = 0;
+            visibilityCheckTimer = 0f;
             CheckVisibilityInCamera();
         }
+    }
 
+    private void UpdateMovement()
+    {
         Vector2 currentPosition = transform.position;
 
         switch (movementParameters.Pattern)
@@ -143,7 +150,6 @@ public class Enemy : SpaceObject
                     targetPosition = ApplicationController.Instance.player.transform.position;
                     elapsedTime = 0f;
                 }
-
                 break;
 
             case SOMovementParameters.MovePattern.Hover:
@@ -163,18 +169,20 @@ public class Enemy : SpaceObject
 
     protected virtual void Shoot()
     {
-        Bullet b = ApplicationController.Instance.ObjectPool.Get<Bullet>(bulletPrefab as Bullet);
+        Bullet bullet = ApplicationController.Instance.ObjectPool
+            .Get<Bullet>(bulletPrefab);
 
-        b.BulletInit(damage, gameObject, sineDirection);
-        b.transform.position = gameObject.transform.position;
+        bullet.BulletInit(damage, gameObject, sineDirection);
+        bullet.transform.position = transform.position;
     }
 
     protected virtual void ShootTowardsPlayer()
     {
-        Bullet b = ApplicationController.Instance.ObjectPool.Get<Bullet>(bulletPrefab);
+        Bullet bullet = ApplicationController.Instance.ObjectPool
+            .Get<Bullet>(bulletPrefab);
 
-        b.transform.position = transform.position;
-        b.BulletInitTowardsPlayer(damage, gameObject);
+        bullet.transform.position = transform.position;
+        bullet.BulletInitTowardsPlayer(damage, gameObject);
     }
 
     public virtual void TakeDamage(float damage)
@@ -187,27 +195,36 @@ public class Enemy : SpaceObject
 
     public virtual void Die()
     {
-        Effect explosion = ApplicationController.Instance.ObjectPool.GetSpaceObjectOfColor<Effect>(Color.orangeRed);
+        Effect explosion = ApplicationController.Instance.ObjectPool
+            .GetSpaceObjectOfColor<Effect>(Color.orangeRed);
 
+        if (explosion != null)
+        {
+            explosion.transform.position = transform.position;
 
-        if (explosion == null)
+            explosion.spriteAnimator.Play(
+                true,
+                () => ApplicationController.Instance.ObjectPool.Return(explosion)
+            );
+        }
+        else
         {
             Debug.LogError("Could not find an Effect prefab with the requested color!");
-            return;
         }
 
-        explosion.transform.position = transform.position;
-
-        explosion.spriteAnimator.Play(true, () => ApplicationController.Instance.ObjectPool.Return(explosion));
-
         AudioManager.instance.PlaySFX(dieSound);
-        //ApplicationController.Instance.ObjectPool.Return(this);
+
         OnEnemyDied?.Invoke(transform.position, scoreToGive);
 
         ReturnEnemy();
-        //Debug.Log(gameObject.name + " palautettu pooliin");
+
         Instantiate(explosionPrefab, transform.position, Quaternion.identity);
 
+        DropUpgrade();
+    }
+
+    private void DropUpgrade()
+    {
         int dropChance = Random.Range(0, 10);
 
         if (dropChance == 2)
@@ -236,9 +253,7 @@ public class Enemy : SpaceObject
     {
         if (!CameraHelper.SpriteBoundsInCameraView(mainSpriteRenderer, Camera.main))
         {
-            //ApplicationController.Instance.ObjectPool.Return(this);
             ReturnEnemy();
-            //Debug.Log(gameObject.name + " palautettu pooliin");
         }
     }
 
