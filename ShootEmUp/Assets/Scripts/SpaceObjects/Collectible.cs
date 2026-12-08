@@ -3,9 +3,6 @@ using UnityEngine;
 
 public class Collectible : SpaceObject
 {
-    [Header("Visuals")]
-    private SpriteRenderer spriteRenderer;
-
     [Header("Collectible Settings")]
     [SerializeField] private SOWeapon weaponToGive;
     [SerializeField] private float fallSpeed = 1f;
@@ -27,25 +24,11 @@ public class Collectible : SpaceObject
 
     private float lifeTimer;
 
-    private void Awake()
-    {
-        spriteRenderer = GetComponent<SpriteRenderer>();
-    }
-
-    private void Start()
-    {
-        if (chosenType == CollectibleType.coin)
-        {
-            spriteRenderer.color = Color.yellow;
-        }
-    }
 
     private void Update()
     {
-        // Move the collectible downwards
         transform.position += Vector3.down * fallSpeed * Time.deltaTime;
 
-        // Destroy the collectible after its lifetime
         lifeTimer += Time.deltaTime;
 
         if (lifeTimer >= lifeTime)
